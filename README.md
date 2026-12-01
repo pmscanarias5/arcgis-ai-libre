@@ -37,7 +37,7 @@ arcgis-ai-chat/
         ├── mapActions/
         │   ├── index.js              # registro central de acciones
         │   ├── changeBasemap.js
-        │   ├── basemapAliases.js
+        │   ├── basemapCatalog.js     # catálogo único de mapas base (IGN + Esri)
         │   ├── goToLocation.js
         │   ├── createBuffer.js
         │   ├── bufferEntity.js       # wrapper sobre langgraph/bufferEntityGraph.js

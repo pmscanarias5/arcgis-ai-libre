@@ -2,11 +2,13 @@ import { useEffect } from "react";
 import Zoom from "@arcgis/core/widgets/Zoom";
 import LayerList from "@arcgis/core/widgets/LayerList";
 import BasemapGallery from "@arcgis/core/widgets/BasemapGallery";
+import LocalBasemapsSource from "@arcgis/core/widgets/BasemapGallery/support/LocalBasemapsSource";
 import Expand from "@arcgis/core/widgets/Expand";
 import Slider from "@arcgis/core/widgets/Slider";
 import Search from "@arcgis/core/widgets/Search";
 import LocatorSearchSource from "@arcgis/core/widgets/Search/LocatorSearchSource";
 import { clearAllSelectionHighlights, onSelectionChange } from "../lib/mapActions/selectionState.js";
+import { getBasemaps } from "../lib/mapActions/basemapCatalog.js";
 import ignLogo from "../assets/ign-logo.png";
 
 const GEOCODER_URL =
@@ -135,7 +137,7 @@ export function useMapWidgets(view, onOpenTable) {
 
     const basemapGalleryExpand = new Expand({
       view,
-      content: new BasemapGallery({ view }),
+      content: new BasemapGallery({ view, source: new LocalBasemapsSource({ basemaps: getBasemaps() }) }),
       expandIcon: "basemap",
       expandTooltip: "Cambiar mapa base"
     });

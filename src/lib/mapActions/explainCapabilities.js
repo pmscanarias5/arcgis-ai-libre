@@ -1,4 +1,4 @@
-import { BASEMAP_ALIASES } from "./basemapAliases.js";
+import { BASEMAP_TITLES } from "./basemapCatalog.js";
 
 // Acción determinista, sin LLM: el router (llmClient.js) ya decidió el
 // sub-tema (params.topic) en su única llamada al modelo, aquí solo se
@@ -7,7 +7,7 @@ import { BASEMAP_ALIASES } from "./basemapAliases.js";
 const CAPABILITIES_TEXT =
   "Esto es lo que puedo hacer en el mapa:<br>" +
   "<ul>" +
-  "<li>Cambiar el mapa base (satélite, topográfico, oscuro, calles).</li>" +
+  "<li>Cambiar el mapa base (mapas del IGN como la ortofoto PNOA o el MTN, y mapas de Esri).</li>" +
   "<li>Ir a un lugar por su nombre, centrando y haciendo zoom sobre él.</li>" +
   "<li>Consultar datos de las capas cargadas: máximos, mínimos, conteos o rankings.</li>" +
   "<li>Hacer un buffer (área de influencia) alrededor de una entidad concreta de una capa.</li>" +
@@ -42,19 +42,7 @@ function explainLayers(view) {
 }
 
 function explainBasemaps() {
-  // Se construye a partir de BASEMAP_ALIASES (varios alias apuntan al mismo
-  // mapa base real) en vez de escribir la lista a mano, para quedar
-  // sincronizado si se añaden alias nuevos ahí. Por cada mapa base real se
-  // queda con el alias con tilde (más natural para mostrar) si existe.
-  const labelById = {};
-  for (const [alias, id] of Object.entries(BASEMAP_ALIASES)) {
-    const hasAccent = /[áéíóúñ]/i.test(alias);
-    if (!labelById[id] || hasAccent) labelById[id] = alias;
-  }
-
-  const items = Object.values(labelById)
-    .map((name) => `<li>${name.charAt(0).toUpperCase()}${name.slice(1)}</li>`)
-    .join("");
+  const items = BASEMAP_TITLES.map((title) => `<li>${title}</li>`).join("");
   return `Estos son los mapas base que puedes elegir:<ul>${items}</ul>`;
 }
 

@@ -454,6 +454,18 @@ html, body, #root {
   border: 1px solid var(--border-color);
 }
 
+/* El reset global (* { padding: 0 }) quita el sangrado de las listas y las
+   viñetas quedan fuera de la burbuja; se devuelve solo dentro del chat. */
+.message ul,
+.message ol {
+  padding-left: 1.25rem;
+  margin: 4px 0;
+}
+
+.message li + li {
+  margin-top: 2px;
+}
+
 .message .chat-link {
   color: var(--accent);
   font-weight: 600;

@@ -1,5 +1,6 @@
 import { callStructuredLLM } from "./llm/callStructuredLLM.js";
 import { IntentSchema } from "./llm/schemas.js";
+import { BASEMAP_TITLES } from "./mapActions/basemapCatalog.js";
 
 const SYSTEM_PROMPT = `Eres el orquestador de un asistente de mapas GIS. Tu única salida debe ser un
   objeto JSON, sin texto adicional, sin markdown, sin explicaciones.
@@ -7,7 +8,7 @@ const SYSTEM_PROMPT = `Eres el orquestador de un asistente de mapas GIS. Tu úni
   Analiza la petición del usuario y decide qué acción ejecutar sobre el mapa.
   Responde EXCLUSIVAMENTE con un JSON de una de estas formas:
 
-  {"action":"change_basemap","params":{"basemap":"satelite|topografico|oscuro|calles"}}
+  {"action":"change_basemap","params":{"basemap":"<mapa base pedido>"}}
   {"action":"go_to_location","params":{"query":"<texto de búsqueda del lugar>"}}
   {"action":"print_map","params":{"title":"<título opcional para la impresión, o null>"}}
   {"action":"query_layer","params":{}}
@@ -16,6 +17,11 @@ const SYSTEM_PROMPT = `Eres el orquestador de un asistente de mapas GIS. Tu úni
   {"action":"clear_selection","params":{}}
   {"action":"explain_capabilities","params":{"topic":"capabilities|layers|basemaps"}}
   {"action":"none","params":{"reply":"<respuesta breve en español si no aplica ninguna acción>"}}
+
+  Para "change_basemap", los mapas base disponibles son: ${BASEMAP_TITLES.join(", ")}.
+  Si la petición identifica claramente uno de ellos, devuelve su título exacto; si es
+  ambigua (p.ej. "pon el satélite"), devuelve el texto tal cual lo dijo el usuario
+  ("satélite") y la aplicación le preguntará cuál quiere.
 
   Para "go_to_location" NO inventes coordenadas: solo extrae el texto de búsqueda tal
   y como lo escribiría alguien en un buscador de lugares. La propia aplicación resuelve
@@ -118,10 +124,23 @@ const SYSTEM_PROMPT = `Eres el orquestador de un asistente de mapas GIS. Tu úni
 // "query_layer" sin depender del criterio del LLM (que a veces las confunde).
 const FORCE_SELECT_FEATURES_REGEX = /\b(seleccion\w*|marca\w*|resalta\w*)\b|mu[eé]stra\w*\s+en\s+el\s+mapa/i;
 
+// Intenciones con verbos muy marcados que no necesitan al LLM para clasificarse.
+// "deselecciona" no choca con FORCE_SELECT_FEATURES_REGEX (no hay \b antes de
+// "seleccion"), pero conviene evaluar clear_selection antes que select_features.
+const CLEAR_SELECTION_REGEX = /\bdeselecc\w*|\b(quit|borr|elimin|limpi)\w*\s+(\w+\s+){0,2}(selecci[oó]n|seleccionad\w*|resaltad\w*)/i;
+
+const PRINT_MAP_REGEX = /\b(imprim\w*|impresi[oó]n|exporta\w*|pdf)\b/i;
+
+// explain_capabilities: una regex por sub-tema (params.topic). "capabilities"
+// va al final porque es el valor por defecto y el más genérico.
+const EXPLAIN_LAYERS_REGEX = /\b(qu[eé]|cu[aá]les)\s+(capas|datos)\b|\bsobre\s+qu[eé]\s+capas\b/i;
+const EXPLAIN_BASEMAPS_REGEX = /\b(qu[eé]|cu[aá]les)\s+(mapas?\s+base|fondos?)\b/i;
+const EXPLAIN_CAPABILITIES_REGEX = /\bqu[eé]\s+(puedes|sabes|opciones|funcionalidades|funciones)\b|\bc[oó]mo\s+puedo\s+usar\w*|^\W*(ayuda|help)\W*$/i;
+
 export async function getIntent(userPrompt, history = []) {
-  if (FORCE_SELECT_FEATURES_REGEX.test(userPrompt)) {
-    return { action: "select_features", params: {} };
-  }
+  // if (FORCE_SELECT_FEATURES_REGEX.test(userPrompt)) {
+  //   return { action: "select_features", params: {} };
+  // }
 
   const intent = await callStructuredLLM(SYSTEM_PROMPT, [...history, { role: "user", content: userPrompt }], IntentSchema);
   return intent || { action: "none", params: { reply: "No he podido interpretar la respuesta del modelo." } };
